@@ -108,7 +108,7 @@ The frontend communicates with FastAPI through the Vite development proxy.
 
 ## API
 
-### POST `/transcriptions/`
+### POST `/transcription/`
 
 Accepts an audio file as `multipart/form-data` using the field name `file`.
 
