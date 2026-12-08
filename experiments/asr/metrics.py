@@ -59,17 +59,36 @@ def calculate_rtfx(results: list[dict], data_dir: Path) -> float:
 
 
 if __name__ == "__main__":
-    results_path = RESULTS_DIR / "cs_small.jsonl"
+    references = load_results(DATA_DIR / "references.jsonl")
+    references_by_id = {record["id"]: record["text"] for record in references}
+    if not references or len(references_by_id) != len(references):
+        raise ValueError("references.jsonl must contain samples with unique IDs")
 
-    results = load_results(results_path)
-    metrics = evaluate_results(results)
+    results_by_model = {}
+    for model in ("small", "medium", "large-v3-turbo"):
+        results = load_results(RESULTS_DIR / f"cs_{model}.jsonl")
+        result_references = {record["id"]: record["reference"] for record in results}
+        if len(results) != len(references) or result_references != references_by_id:
+            raise ValueError(f"{model} results do not match references.jsonl")
+        results_by_model[model] = results
 
-    print(f"Samples: {len(results)}")
-    print(f"WER: {metrics['wer']:.2%}")
-    print(f"CER: {metrics['cer']:.2%}")
-
-    rtfx = calculate_rtfx(results, DATA_DIR)
-    print(f"RTFx: {rtfx:.2f}x")
+    print(f"Samples per model: {len(references)}")
+    print()
+    row_format = "| {:<14} | {:>7} | {:>7} | {:>19} | {:>7} |"
+    print(row_format.format("Model", "WER", "CER", "Processing time (s)", "RTFx"))
+    print(row_format.format("-" * 14, "------:", "------:", "-" * 18 + ":", "------:"))
+    for model, results in results_by_model.items():
+        metrics = evaluate_results(results)
+        processing_time = sum(record["processing_time"] for record in results)
+        rtfx = calculate_rtfx(results, DATA_DIR)
+        row = row_format.format(
+            model,
+            f"{metrics['wer']:.2%}",
+            f"{metrics['cer']:.2%}",
+            f"{processing_time:.2f}",
+            f"{rtfx:.2f}x",
+        )
+        print(row)
 
 
 

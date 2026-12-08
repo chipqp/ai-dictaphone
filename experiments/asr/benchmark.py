@@ -3,6 +3,7 @@ import json
 from faster_whisper import WhisperModel
 import time
 from config import DATA_DIR, RESULTS_DIR
+MODEL_NAMES = ["small", "medium", "large-v3-turbo"]
 
 
 def load_samples(data_dir: Path ) -> list[dict]:
@@ -60,15 +61,15 @@ def save_results(results: list[dict], output_path: Path) -> None:
 
 if __name__ == "__main__":
     samples = load_samples(DATA_DIR)
-    model = WhisperModel("small", device="cpu", compute_type="int8")
 
-    results = run_benchmark(model, "small", samples, DATA_DIR)
-    total_processing_time = sum(result["processing_time"] for result in results)
+    for model_size in MODEL_NAMES:
+        print(f"Starting benchmark: {model_size}")
 
-    print(f"Processed: {len(results)}")
-    print(f"Total processing time: {total_processing_time:.2f} s")
-    print(f"Average processing time: {total_processing_time / len(results):.2f} s")
+        model = WhisperModel(model_size, device="cpu", compute_type="int8")
+        results = run_benchmark(model, model_size, samples, DATA_DIR)
 
-    output_path = RESULTS_DIR / "cs_small.jsonl"
-    save_results(results, output_path)
+        output_path = RESULTS_DIR / f"cs_{model_size}.jsonl"
+        save_results(results, output_path)
+
+        print(f"Finished: {model_size}")
 
