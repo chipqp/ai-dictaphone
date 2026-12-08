@@ -1,3 +1,5 @@
+import av
+from av.error import FFmpegError
 from fastapi import UploadFile, HTTPException
 from pathlib import Path
 
@@ -14,8 +16,6 @@ ALLOWED_MIME_TYPES = {
 
 async def validate_audio_file(file: UploadFile):
     """Validate audio file type and size"""
-    
-    # Replace this file type validation! 
     extension = Path(file.filename or "").suffix.lower()
     if extension not in ALLOWED_EXTENSIONS:
         raise HTTPException(
@@ -52,3 +52,20 @@ async def validate_audio_file(file: UploadFile):
         )
 
     await file.seek(0)
+
+
+def validate_audio_content(audio_path: Path) -> None:
+    """Check that PyAV can decode at least one audio frame."""
+    try:
+        with audio_path.open("rb") as audio_file, av.open(audio_file, mode="r") as container:
+            if container.streams.audio:
+                first_frame = next(container.decode(audio=0), None)
+                if first_frame is not None:
+                    return
+    except FFmpegError:
+        pass
+
+    raise HTTPException(
+        status_code=422,
+        detail="The file does not contain readable audio"
+    )

@@ -9,7 +9,6 @@ function App() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState(null)
   const audioRef = useRef(null)
-  const [audioUrl, setAudioUrl] = useState(null)
 
   function handleSeek(seconds) {
     if (!audioRef.current) return
@@ -18,18 +17,14 @@ function App() {
   }
 
   useEffect(() => {
-  if (!selectedFile) {
-    setAudioUrl(null)
-    return
-  }
+    const audio = audioRef.current
+    if (!selectedFile || !audio) return
 
-  const url = URL.createObjectURL(selectedFile)
-  setAudioUrl(url)
+    const url = URL.createObjectURL(selectedFile)
+    audio.src = url
 
-  return () => {
-    URL.revokeObjectURL(url)
-  }
-}, [selectedFile])
+    return () => URL.revokeObjectURL(url)
+  }, [selectedFile])
 
   function handleFileChange(event) {
     const file = event.target.files[0] ?? null
@@ -55,15 +50,22 @@ function App() {
 
     try {
       const response = await fetch(request)
+      const result = await response.json().catch(() => null)
+
       if (!response.ok) {
-        throw new Error(`Response status: ${response.status}`)
+        const detail = typeof result?.detail === 'string' ? result.detail.trim() : ''
+        setError(detail || `Transcription failed (HTTP ${response.status}). Please try again.`)
+        return
       }
-      const result = await response.json()
+
+      if (result === null) {
+        setError('The server returned an unreadable response. Please try again.')
+        return
+      }
+
       setTranscription(result)
-
-    } catch (error) {
-      setError(error.message)
-
+    } catch {
+      setError('Could not reach the transcription server.')
     } finally {
       setIsLoading(false)
     }
@@ -73,7 +75,7 @@ function App() {
   return (
     <>
       <section id="center">
-        <h1>Audio Transcriptor</h1>
+        <h1>Audio Transcriber</h1>
 
         <AudioUploader
           selectedFile={selectedFile}
@@ -82,8 +84,8 @@ function App() {
           onTranscribe={handleTranscribe}
         />
 
-        {audioUrl && (
-          <audio ref={audioRef} controls src={audioUrl}/>
+        {selectedFile && (
+          <audio ref={audioRef} controls />
         )}
 
         {transcription && (

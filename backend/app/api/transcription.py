@@ -1,5 +1,5 @@
 from fastapi import UploadFile, APIRouter
-from app.services.audio_validation import validate_audio_file
+from app.services.audio_validation import validate_audio_file, validate_audio_content
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from starlette.concurrency import run_in_threadpool
@@ -26,6 +26,8 @@ async def create_transcription(file: UploadFile):
                 if not chunk:
                     break
                 tmp_file.write(chunk)
+
+        await run_in_threadpool(validate_audio_content, temp_path)
 
         result = await run_in_threadpool(
             transcribe_audio,
