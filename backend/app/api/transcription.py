@@ -9,7 +9,7 @@ from app.schemas.transcription import TranscriptionResponse
 
 CHUNK_SIZE = 1024 * 1024
 
-router = APIRouter(prefix="/transcriptions")
+router = APIRouter(prefix="/transcription")
 
 @router.post("/", response_model=TranscriptionResponse)
 async def create_transcription(file: UploadFile):

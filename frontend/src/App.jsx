@@ -43,7 +43,7 @@ function App() {
     const formData = new FormData()
     formData.append("file", selectedFile)
 
-    const request = new Request("/api/transcriptions/", {
+    const request = new Request("/api/transcription/", {
       method: "POST",
       body: formData
     })
