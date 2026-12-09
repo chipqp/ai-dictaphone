@@ -94,4 +94,4 @@ The preliminary benchmark compares three Whisper models on 30 short Czech FLEURS
 
 - TXT and SRT export
 - Audio recording from the browser
-- Optional LLM post-processing if time permits
+- LLM post-processing
