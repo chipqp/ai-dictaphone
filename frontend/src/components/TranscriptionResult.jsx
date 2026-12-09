@@ -10,6 +10,14 @@ function formatTime(seconds) {
 }
 
 function TranscriptionResult({ transcription, onSeek }) {
+  // Check if transcription text isn't empty
+  const text = transcription.text.trim()
+  if (text == "") {
+    return (
+      <p>No speech was recognized in this recording.</p>
+    )
+  }
+
   return (
     <section className="transcription-result">
       <h2>Transcription</h2>

@@ -1,14 +1,41 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import './App.css'
 import TranscriptionResult from './components/TranscriptionResult'
 import AudioUploader from './components/AudioUploader'
 
+function getInitialTheme() {
+  try {
+    const savedTheme = localStorage.getItem('theme')
+    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme
+  } catch {
+    // Use the system theme if storage is unavailable.
+  }
+
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
 function App() {
+  const [theme, setTheme] = useState(getInitialTheme)
   const [selectedFile, setSelectedFile] = useState(null)
   const [transcription, setTranscription] = useState(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState(null)
   const audioRef = useRef(null)
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+
+  function toggleTheme() {
+    const nextTheme = theme === 'light' ? 'dark' : 'light'
+    setTheme(nextTheme)
+
+    try {
+      localStorage.setItem('theme', nextTheme)
+    } catch {
+      // The selected theme still applies for this visit.
+    }
+  }
 
   function handleSeek(seconds) {
     if (!audioRef.current) return
@@ -74,29 +101,43 @@ function App() {
 
   return (
     <>
-      <section id="center">
-        <h1>Audio Transcriber</h1>
+      <header className="app-header">
+        <div>
+          <strong>Audio Transcriber</strong>
+          <button
+            type="button"
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            onClick={toggleTheme}
+          >
+            {theme === 'dark' ? '☾' : '☀︎'}
+          </button>
+        </div>
+      </header>
 
-        <AudioUploader
-          selectedFile={selectedFile}
-          onFileChange={handleFileChange}
-          isLoading={isLoading}
-          onTranscribe={handleTranscribe}
-        />
+      <main className="workspace">
+        <header>
+          <h1>Audio Transcriber</h1>
+        </header>
 
-        {selectedFile && (
-          <audio ref={audioRef} controls />
-        )}
+        <div className="upload-panel">
+          <AudioUploader
+            selectedFile={selectedFile}
+            onFileChange={handleFileChange}
+            isLoading={isLoading}
+            onTranscribe={handleTranscribe}
+          />
+
+          {selectedFile && <audio ref={audioRef} controls />}
+          {error && <p>{error}</p>}
+        </div>
 
         {transcription && (
-          <TranscriptionResult 
+          <TranscriptionResult
             transcription={transcription}
             onSeek={handleSeek}
           />
         )}
-
-        {error && <p>{error}</p>}
-      </section>
+      </main>
     </>
   )
 }
