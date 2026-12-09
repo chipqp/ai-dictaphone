@@ -1,4 +1,6 @@
-# Czech ASR benchmark
+# Preliminary Czech ASR benchmark
+
+This is an initial comparison of three Whisper models on short Czech recordings. The results come from a single CPU run on an Apple M4.
 
 ## Dataset
 
@@ -21,13 +23,13 @@ To rebuild the table, run just the last command with the matching WAVs, `referen
 
 ## Setup and measurement
 
-The run used an Apple M4 (arm64), macOS 27.2.1, and Python 3.14.4. Package versions were faster-whisper 1.2.1, CTranslate2 4.8.5, PyAV 18.1.0, Datasets 5.2.0, JiWER 4.0.0, and SoundFile 0.14.0.
+The test environment was macOS 27.2.1 (arm64) with Python 3.14.4. Package versions were faster-whisper 1.2.1, CTranslate2 4.8.5, PyAV 18.1.0, Datasets 5.2.0, JiWER 4.0.0, and SoundFile 0.14.0.
 
 - **Inference.** All three models use CPU, INT8, `beam_size=5`, and `language="cs"`. The run used cached model weights.
 - **Timing.** Each model loads before timing starts. `time.perf_counter()` measures each `model.transcribe()` call through collection of the segment text. RTFx is total audio duration divided by total processing time.
 - **Accuracy.** The script lowercases references and predictions, replaces runs of non-word characters and underscores with a single space, and trims the edges. JiWER computes word error rate (WER) and character error rate (CER) across the 30 clips.
 
-## Results
+## Results on 30 recordings
 
 | Model | WER | CER | Processing time (s) | RTFx |
 | --- | ---: | ---: | ---: | ---: |

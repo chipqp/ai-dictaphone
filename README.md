@@ -1,6 +1,6 @@
 # AI Dictaphone
 
-AI Dictaphone is an AI-powered web application for audio transcription and text processing, developed as part of my Bachelor's thesis in Information Technology at Palacký University Olomouc.
+AI Dictaphone is a local web application for audio transcription, developed as part of my Bachelor's thesis in Information Technology at Palacký University Olomouc.
 
 The application uses OpenAI's Whisper speech recognition model to convert audio recordings into text, automatically detect spoken languages, and generate timestamped transcription segments.
 
@@ -18,51 +18,28 @@ The project is currently under active development.
 
 ## Implemented Features
 
-- Audio file upload (MP3, WAV, M4A)
-- Backend file validation (type and size)
+- Audio file upload (MP3, WAV, M4A) up to 25 MiB (about 26 MB)
+- Backend checks for file type, size, and readable audio
 - Speech-to-text transcription using faster-whisper
 - Automatic language detection
 - Full transcription with timestamped segments
 - Built-in audio player with clickable timestamps
-- Loading states and error handling
+- Loading states, upload errors, and a message when no speech is recognized
+- Light and dark themes with a saved preference
 - Modular frontend and backend architecture
 - REST API communication between React and FastAPI
 
-Speech recognition currently runs locally using the Whisper `small` model on CPU.
-
-## Planned Features
-
-**Audio Processing**
-- Audio recording directly from the browser
-- Speaker diarization
-- Improved handling of longer recordings
-
-**Text Processing**
-- Automatic text segmentation and topic detection
-- AI-generated summaries
-- Keyword extraction
-
-**User Interface**
-- Highlighting active transcription segments during playback
-- Improved UI and responsive design
-
-**Export & Deployment**
-- Transcription export to DOCX and PDF
-- Docker-based deployment
-- Automated testing and transcription quality evaluation
-
-**Future Development**
-- User authentication
-- Transcription history and persistent storage
-- Background task processing
+Speech recognition runs locally using Whisper `small` on CPU with INT8.
 
 ## Running Locally
 
 ### Requirements
 
-- Python 3.14
+- Python 3.14.x
 - [uv](https://docs.astral.sh/uv/)
-- Node.js and npm
+- Node.js 24.x with npm
+
+This setup was tested on macOS with Apple Silicon.
 
 ### Clone the Repository
 
@@ -73,38 +50,33 @@ cd ai-dictaphone
 
 ### Backend
 
-Navigate to the backend directory and install the dependencies:
+From the repository root, install the locked application dependencies and start FastAPI.
 
 ```bash
 cd backend
-uv sync
+uv sync --locked --no-dev
+uv run --no-sync uvicorn app.main:app
 ```
 
-Start the FastAPI server:
-
-```bash
-uv run uvicorn app.main:app --reload
-```
-
-The backend will be available at `http://localhost:8000`.
-
-API documentation: `http://localhost:8000/docs`
+FastAPI listens at `http://127.0.0.1:8000`. Check `GET /health` or open the [interactive API docs](http://127.0.0.1:8000/docs).
 
 ### Frontend
 
-Open a second terminal, navigate to the frontend directory and install the dependencies:
+Open a second terminal in the repository root and start Vite.
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
 Open `http://localhost:5173` in your browser.
 
-The frontend communicates with FastAPI through the Vite development proxy.
+Vite proxies `/api` requests to FastAPI on port `8000`. The first transcription may download the Whisper model from Hugging Face.
 
-**Note:** The Whisper model is downloaded automatically on first use. Transcription performance depends on the available hardware.
+## Demo
+
+Upload your own WAV, MP3, or M4A recording and click **Transcribe**. Click a timestamp to jump to that point in the recording.
 
 ## API
 
@@ -112,15 +84,14 @@ The frontend communicates with FastAPI through the Vite development proxy.
 
 Accepts an audio file as `multipart/form-data` using the field name `file`.
 
-The API returns a JSON response containing:
+The JSON response contains `language`, `language_probability`, `text`, and `segments`. Each segment has `start` and `end` in seconds and a `text` field.
 
-- Detected language
-- Language detection confidence
-- Full transcription text
-- Transcription segments with start and end timestamps
+## ASR Evaluation
 
-## Project Status
+The preliminary benchmark compares three Whisper models on 30 short Czech FLEURS recordings. See the [ASR benchmark README](experiments/asr/README.md) for the setup, commands, and results.
 
-AI Dictaphone is an ongoing Bachelor's thesis project. The current version provides a functional audio transcription workflow with a React frontend and a FastAPI backend.
+## Next Steps
 
-Further development will focus on text processing, audio recording, export functionality, and deployment.
+- TXT and SRT export
+- Audio recording from the browser
+- Optional LLM post-processing if time permits
